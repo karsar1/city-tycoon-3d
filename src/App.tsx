@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCurrentPlayer } from './core/rules';
 import { GameAction } from './core/types';
+import { canPeerDispatchAction } from './multiplayer/p2pSession';
 import { useMultiplayer } from './multiplayer/useMultiplayer';
 import { GameCanvas } from './scene/GameCanvas';
 import { useGameController } from './state/useGameController';
@@ -61,6 +62,13 @@ export function App() {
 
   const dispatchAction = useCallback(
     (action: GameAction) => {
+      if (mp.role !== 'offline' && ctrl.gameState && mp.myPlayerId) {
+        if (!canPeerDispatchAction(ctrl.gameState, mp.myPlayerId, action)) {
+          const cur = getCurrentPlayer(ctrl.gameState);
+          ctrl.showToast(`Сейчас ход игрока ${cur.name}`);
+          return;
+        }
+      }
       if (mp.role === 'guest') {
         mp.sendActionAsGuest(action);
         return;
@@ -200,6 +208,27 @@ export function App() {
 
       {ctrl.screen === 'playing' && gs && current && (
         <>
+          {mp.role !== 'offline' && mp.myPlayerId && current.id !== mp.myPlayerId && (
+            <div
+              style={{
+                position: 'fixed',
+                top: 14,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 60,
+                background: 'rgba(15, 23, 42, 0.88)',
+                color: '#fff',
+                padding: '7px 16px',
+                borderRadius: 999,
+                fontSize: 13,
+                fontWeight: 700,
+                pointerEvents: 'none',
+                boxShadow: '0 6px 20px rgba(0,0,0,0.22)',
+              }}
+            >
+              ⏳ Сейчас ход: {current.name}
+            </div>
+          )}
           {isMobile ? (
             <MobileHUD
               gameState={gs}
