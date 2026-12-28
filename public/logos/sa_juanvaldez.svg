@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+
+      <text x="160" y="56" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-weight="700" font-size="36" letter-spacing="1" fill="#7C2D12">Juan Valdez</text>
+      <rect x="88" y="68" width="144" height="4" rx="2" fill="#D97706" />
+      <text x="160" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="24" letter-spacing="4" fill="#7C2D12" opacity="0.88">CAFÉ</text>
+    
+</svg>
