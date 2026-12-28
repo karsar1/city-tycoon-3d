@@ -293,10 +293,16 @@ export function App() {
             />
           )}
 
-          {(tradeOpen || gs.phase === 'TRADE_PENDING') && (
+          {(tradeOpen ||
+            (gs.phase === 'TRADE_PENDING' &&
+              (mp.role === 'offline' ||
+                !mp.myPlayerId ||
+                !gs.pendingTrade ||
+                gs.pendingTrade.fromPlayerId === mp.myPlayerId ||
+                gs.pendingTrade.toPlayerId === mp.myPlayerId))) && (
             <TradeModal
               gameState={gs}
-              actingPlayerId={current.id}
+              actingPlayerId={mp.role !== 'offline' && mp.myPlayerId ? mp.myPlayerId : current.id}
               tradeSecondsLeft={ctrl.tradeSecondsLeft}
               tradeTimerSeconds={ctrl.settings.tradeTimerSeconds}
               onAction={dispatchAction}
