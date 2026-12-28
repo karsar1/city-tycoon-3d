@@ -97,6 +97,7 @@ export function createInitialGame(
     rng?: () => number;
     hotseatHandoffEnabled?: boolean;
     boardTheme?: BoardThemeDefinition | null;
+    rollForOrder?: boolean;
   }
 ): GameState {
   const rng = options?.rng ?? Math.random;
@@ -129,6 +130,20 @@ export function createInitialGame(
     },
   }));
 
+  // Roll two dice for each player at match start to determine turn order when enabled
+  const shouldRollForOrder = Boolean(options?.rollForOrder);
+  const orderRolls = shouldRollForOrder
+    ? players.map((player, index) => {
+        const d1 = 1 + Math.floor(rng() * 6);
+        const d2 = 1 + Math.floor(rng() * 6);
+        return { player, index, d1, d2, total: d1 + d2 };
+      })
+    : players.map((player, index) => ({ player, index, d1: 0, d2: 0, total: 0 }));
+  if (shouldRollForOrder) {
+    orderRolls.sort((a, b) => (b.total !== a.total ? b.total - a.total : a.index - b.index));
+  }
+  const sortedPlayers = orderRolls.map((r) => r.player);
+
   const properties: Record<number, PropertyState> = {};
   for (const space of BOARD_SPACES) {
     if (isOwnableSpace(space)) {
@@ -154,7 +169,7 @@ export function createInitialGame(
     previousPhase: null,
     turnNumber: 1,
     currentPlayerIndex: 0,
-    players,
+    players: sortedPlayers,
     properties,
     lastDice: null,
     doublesCount: 0,
@@ -177,12 +192,22 @@ export function createInitialGame(
     boardTheme: options?.boardTheme ?? null,
   };
 
-  addLog(
-    state,
-    `Welcome to ${state.themeName}! ${players[0].name} rolls first.`,
-    'event',
-    players[0].id
-  );
+  if (shouldRollForOrder) {
+    const rollSummary = orderRolls.map((r) => `${r.player.name} (${r.d1}+${r.d2}=${r.total})`).join(', ');
+    addLog(
+      state,
+      `Бросок кубиков за очередность: ${rollSummary}. Первым ходит ${sortedPlayers[0].name}!`,
+      'event',
+      sortedPlayers[0].id
+    );
+  } else {
+    addLog(
+      state,
+      `Welcome to ${state.themeName}! ${sortedPlayers[0].name} rolls first.`,
+      'event',
+      sortedPlayers[0].id
+    );
+  }
   return state;
 }
 

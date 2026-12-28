@@ -816,10 +816,10 @@ export function HorizonMetropolis() {
       ];
       roads.forEach((r, rIdx) => {
         const span = r.max - r.min;
-        for (let c = 0; c < 5; c++) {
+        for (let c = 0; c < 2; c++) {
           const dir = c % 2 === 0 ? 1 : -1;
-          const speed = 4.6 + ((rIdx + c) % 3) * 1.4;
-          const raw = ((t * speed * dir + c * (span / 5)) % span + span) % span;
+          const speed = 2.0 + ((rIdx + c) % 3) * 0.45;
+          const raw = ((t * speed * dir + c * (span / 2)) % span + span) % span;
           const along = r.min + raw;
           const lane = dir * 0.48;
           if (r.axis === 'x') {
@@ -829,10 +829,10 @@ export function HorizonMetropolis() {
             dummy.position.set(along, -0.22, r.fixed + lane);
             dummy.rotation.set(0, Math.PI / 2, 0);
           }
-          dummy.scale.set(0.24, 0.08, 0.56);
+          dummy.scale.set(0.24, 0.08, 0.54);
           dummy.updateMatrix();
           trafficRef.current!.setMatrixAt(idx, dummy.matrix);
-          color.set(dir > 0 ? '#D8DEE8' : '#7C3E3E');
+          color.set(dir > 0 ? '#64748B' : '#52606D');
           trafficRef.current!.setColorAt(idx, color);
           idx++;
         }
@@ -1019,7 +1019,7 @@ export function HorizonMetropolis() {
         <meshStandardMaterial color="#FFFFFF" roughness={0.25} metalness={0.0} emissive="#FFD89A" emissiveIntensity={1.6} />
       </instancedMesh>
 
-      <instancedMesh ref={trafficRef} args={[undefined, undefined, 40]}>
+      <instancedMesh ref={trafficRef} args={[undefined, undefined, 16]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#FFFFFF" roughness={0.42} metalness={0.45} />
       </instancedMesh>

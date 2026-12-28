@@ -743,6 +743,7 @@ export function useGameController() {
       const gs = createInitialGame(mode, players, {
         hotseatHandoffEnabled: settings.hotseatHandoff,
         boardTheme: theme.isClassic ? null : cloneThemeDefinition(theme),
+        rollForOrder: true,
       });
       setGameState(gs);
       syncDisplayPositions(gs);
