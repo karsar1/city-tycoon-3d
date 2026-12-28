@@ -154,6 +154,7 @@ export function App() {
 
   const gs = ctrl.gameState;
   const current = gs ? getCurrentPlayer(gs) : null;
+  const isMyOnlineTurn = mp.role === 'offline' || !mp.myPlayerId || !current || current.id === mp.myPlayerId;
 
   return (
     <div className="app-root">
@@ -233,7 +234,7 @@ export function App() {
             <MobileHUD
               gameState={gs}
               selectedSpace={ctrl.selectedSpace}
-              isAnimating={ctrl.isAnimating}
+              isAnimating={ctrl.isAnimating || !isMyOnlineTurn}
               turnSecondsLeft={ctrl.turnSecondsLeft}
               turnTimerEnabled={ctrl.settings.turnTimerEnabled}
               onAction={dispatchAction}
@@ -247,7 +248,7 @@ export function App() {
             <DesktopHUD
               gameState={gs}
               selectedSpace={ctrl.selectedSpace}
-              isAnimating={ctrl.isAnimating}
+              isAnimating={ctrl.isAnimating || !isMyOnlineTurn}
               aiSpeed={ctrl.settings.aiSpeed}
               turnSecondsLeft={ctrl.turnSecondsLeft}
               turnTimerEnabled={ctrl.settings.turnTimerEnabled}
