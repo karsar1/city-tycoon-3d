@@ -39,7 +39,7 @@ export type HostToClientMessage =
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_PREFIX = 'CT3D-';
-export const DEFAULT_RELAY_URL = 'ws://127.0.0.1:8787';
+export const DEFAULT_RELAY_URL = 'wss://city-tycoon-3d-relay.onrender.com';
 
 export const PLAYER_PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DC2626', '#0D9488'];
 
@@ -73,11 +73,6 @@ export function getRelayUrlFromUrl(): string {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('server');
   if (raw && raw.trim()) return raw.trim();
-  const host = window.location.hostname;
-  if (host && host !== '127.0.0.1' && host !== 'localhost') {
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${host}:8787`;
-  }
   return DEFAULT_RELAY_URL;
 }
 
