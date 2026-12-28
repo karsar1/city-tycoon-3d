@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCurrentPlayer } from './core/rules';
+import { GameAction } from './core/types';
+import { useMultiplayer } from './multiplayer/useMultiplayer';
 import { GameCanvas } from './scene/GameCanvas';
 import { useGameController } from './state/useGameController';
 import { loadGameFromSlot } from './storage/saveSystem';
@@ -12,6 +14,7 @@ import { GameSetupModal } from './ui/GameSetupModal';
 import { HotseatBanner } from './ui/HotseatBanner';
 import { MainMenuScreen } from './ui/MainMenuScreen';
 import { MobileHUD } from './ui/MobileHUD';
+import { OnlineLobbyModal } from './ui/OnlineLobbyModal';
 import { PauseModal } from './ui/PauseModal';
 import { PlayerProfileModal } from './ui/PlayerProfileModal';
 import { SaveLoadModal } from './ui/SaveLoadModal';
@@ -30,12 +33,48 @@ export function App() {
   const [saveModalMode, setSaveModalMode] = useState<null | 'save' | 'load'>(null);
   const [themesOpen, setThemesOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState(false);
+
+  const mp = useMultiplayer({
+    playerName: ctrl.profile.playerName,
+    tokenId: ctrl.profile.preferredToken,
+    activeThemeId: ctrl.activeTheme.id,
+    gameState: ctrl.gameState,
+    diceValues: ctrl.diceValues,
+    rollTriggerId: ctrl.rollTriggerId,
+    onRemoteAction: (action) => ctrl.dispatchAction(action),
+    onRemoteStateSync: (state, dice, rollId, themeId, toast) => {
+      setOnlineOpen(false);
+      ctrl.applyRemoteState(state, dice, rollId, themeId, toast);
+    },
+    onStartMatchAsHost: (players) => {
+      setOnlineOpen(false);
+      ctrl.startNewGame('hotseat', players);
+    },
+    onToast: ctrl.showToast,
+  });
+
+  // Auto-open online lobby when friend clicks an invite link (?room=CT3D-XXXXXX)
+  useEffect(() => {
+    if (mp.pendingUrlRoom) setOnlineOpen(true);
+  }, [mp.pendingUrlRoom]);
+
+  const dispatchAction = useCallback(
+    (action: GameAction) => {
+      if (mp.role === 'guest') {
+        mp.sendActionAsGuest(action);
+        return;
+      }
+      ctrl.dispatchAction(action);
+    },
+    [ctrl, mp]
+  );
 
   // Pause the turn / trade timers while any blocking menu is open
   const setExternalPaused = ctrl.setExternalPaused;
   useEffect(() => {
-    setExternalPaused(pauseOpen || settingsOpen || saveModalMode !== null || themesOpen || profileOpen);
-  }, [pauseOpen, settingsOpen, saveModalMode, themesOpen, profileOpen, setExternalPaused]);
+    setExternalPaused(pauseOpen || settingsOpen || saveModalMode !== null || themesOpen || profileOpen || onlineOpen);
+  }, [pauseOpen, settingsOpen, saveModalMode, themesOpen, profileOpen, onlineOpen, setExternalPaused]);
 
   // Turn timer expiry closes an open (compose-only) trade desk so the safe default action is visible
   useEffect(() => {
@@ -140,6 +179,7 @@ export function App() {
           activeThemeName={ctrl.activeTheme.name}
           profileName={ctrl.profile.playerName}
           onNewGame={() => ctrl.setScreen('setup')}
+          onOpenOnline={() => setOnlineOpen(true)}
           onContinue={handleContinueAutosave}
           onOpenLoads={() => setSaveModalMode('load')}
           onOpenThemes={() => setThemesOpen(true)}
@@ -167,7 +207,7 @@ export function App() {
               isAnimating={ctrl.isAnimating}
               turnSecondsLeft={ctrl.turnSecondsLeft}
               turnTimerEnabled={ctrl.settings.turnTimerEnabled}
-              onAction={ctrl.dispatchAction}
+              onAction={dispatchAction}
               onSelectSpace={handleSelectSpace}
               onOpenTrade={() => setTradeOpen(true)}
               onOpenPause={() => setPauseOpen(true)}
@@ -182,7 +222,7 @@ export function App() {
               aiSpeed={ctrl.settings.aiSpeed}
               turnSecondsLeft={ctrl.turnSecondsLeft}
               turnTimerEnabled={ctrl.settings.turnTimerEnabled}
-              onAction={ctrl.dispatchAction}
+              onAction={dispatchAction}
               onSelectSpace={handleSelectSpace}
               onOpenTrade={() => setTradeOpen(true)}
               onOpenPause={() => setPauseOpen(true)}
@@ -200,22 +240,22 @@ export function App() {
           {gs.phase === 'HANDOFF' && (
             <HotseatBanner
               player={current}
-              onReady={() => ctrl.dispatchAction({ type: 'CONFIRM_HANDOFF' })}
+              onReady={() => dispatchAction({ type: 'CONFIRM_HANDOFF' })}
             />
           )}
 
           {gs.phase === 'CARD_REVEAL' && (
-            <CardRevealModal gameState={gs} onAction={ctrl.dispatchAction} />
+            <CardRevealModal gameState={gs} onAction={dispatchAction} />
           )}
 
           {gs.phase === 'AUCTION' && (
-            <AuctionModal gameState={gs} onAction={ctrl.dispatchAction} />
+            <AuctionModal gameState={gs} onAction={dispatchAction} />
           )}
 
           {gs.phase === 'DEBT_RESOLUTION' && (
             <DebtResolutionBar
               gameState={gs}
-              onAction={ctrl.dispatchAction}
+              onAction={dispatchAction}
               onOpenProperties={() => {
                 const owned = Object.values(gs.properties).find((p) => p.ownerId === gs.pendingDebt?.debtorId);
                 if (owned) handleSelectSpace(owned.spaceIndex);
@@ -229,7 +269,7 @@ export function App() {
               actingPlayerId={current.id}
               tradeSecondsLeft={ctrl.tradeSecondsLeft}
               tradeTimerSeconds={ctrl.settings.tradeTimerSeconds}
-              onAction={ctrl.dispatchAction}
+              onAction={dispatchAction}
               onClose={() => setTradeOpen(false)}
             />
           )}
@@ -291,6 +331,26 @@ export function App() {
           onSaveCustomBoard={ctrl.saveCustomBoard}
           onDeleteCustomBoard={ctrl.deleteCustomBoard}
           onClose={() => setThemesOpen(false)}
+        />
+      )}
+
+      {onlineOpen && (
+        <OnlineLobbyModal
+          role={mp.role}
+          status={mp.status}
+          statusMessage={mp.statusMessage}
+          roomCode={mp.roomCode}
+          lobbyPlayers={mp.lobbyPlayers}
+          fillWithAI={mp.fillWithAI}
+          relayUrl={mp.relayUrl}
+          initialJoinCode={mp.pendingUrlRoom}
+          onSetFillWithAI={mp.setFillWithAI}
+          onSetRelayUrl={mp.setRelayUrl}
+          onCreateRoom={() => void mp.createRoom()}
+          onJoinRoom={(code) => void mp.joinRoom(code)}
+          onStartMatch={mp.startOnlineMatch}
+          onLeaveRoom={mp.leaveRoom}
+          onClose={() => setOnlineOpen(false)}
         />
       )}
     </div>

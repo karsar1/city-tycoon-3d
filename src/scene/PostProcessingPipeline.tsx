@@ -34,13 +34,13 @@ export function PostProcessingPipeline({ quality }: PostProcessingPipelineProps)
   return (
     <EffectComposer multisampling={4} frameBufferType={undefined}>
       <N8AO
-        aoRadius={isUltra ? 0.72 : 0.62}
+        aoRadius={isUltra ? 0.52 : 0.45}
         distanceFalloff={0.65}
         intensity={isUltra ? 1.55 : 1.38}
         halfRes={false}
         quality={isUltra ? 'high' : 'medium'}
       />
-      <Bloom mipmapBlur luminanceThreshold={1.55} intensity={isUltra ? 0.09 : 0.07} />
+      <Bloom mipmapBlur luminanceThreshold={1.15} intensity={isUltra ? 0.14 : 0.11} />
       <Vignette eskil={false} offset={0.42} darkness={0.14} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>

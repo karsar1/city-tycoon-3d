@@ -1,4 +1,4 @@
-import { FolderOpen, Palette, Play, Settings, UserRound, Users } from 'lucide-react';
+import { FolderOpen, Palette, Play, Settings, UserRound, Users, Wifi } from 'lucide-react';
 import { useI18n } from '../i18n/i18n';
 
 interface MainMenuScreenProps {
@@ -6,6 +6,7 @@ interface MainMenuScreenProps {
   activeThemeName: string;
   profileName: string;
   onNewGame: () => void;
+  onOpenOnline: () => void;
   onContinue: () => void;
   onOpenLoads: () => void;
   onOpenThemes: () => void;
@@ -18,6 +19,7 @@ export function MainMenuScreen({
   activeThemeName,
   profileName,
   onNewGame,
+  onOpenOnline,
   onContinue,
   onOpenLoads,
   onOpenThemes,
@@ -43,6 +45,10 @@ export function MainMenuScreen({
         <div className="menu-actions">
           <button className="btn btn-primary btn-lg" onClick={onNewGame}>
             <Play size={18} /> {t('newGame')}
+          </button>
+
+          <button className="btn btn-secondary btn-lg" onClick={onOpenOnline}>
+            <Wifi size={18} /> Онлайн-игра (P2P)
           </button>
 
           {hasAutosave && (

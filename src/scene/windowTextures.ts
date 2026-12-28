@@ -22,7 +22,7 @@ export function getExteriorFacadeAlbedoMap(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#D7DADf';
+  ctx.fillStyle = '#E8E2D8';
   ctx.fillRect(0, 0, w, h);
 
   let seed = 8842;
@@ -37,11 +37,11 @@ export function getExteriorFacadeAlbedoMap(): THREE.CanvasTexture {
   for (let r = 0; r < ROWS; r++) {
     const ry = r * cellH;
     // Архитектурный межэтажный пояс (spandrel) с тенью снизу и карнизным бликом сверху
-    ctx.fillStyle = '#BCC1C9';
+    ctx.fillStyle = '#D8D0C3';
     ctx.fillRect(0, ry, w, 9);
-    ctx.fillStyle = '#E6E9EE';
+    ctx.fillStyle = '#F4EFE6';
     ctx.fillRect(0, ry + 9, w, 3);
-    ctx.fillStyle = '#9EA6B2';
+    ctx.fillStyle = '#C0B7A8';
     ctx.fillRect(0, ry + cellH - 3, w, 3);
 
     for (let c = 0; c < COLS; c++) {
@@ -51,25 +51,25 @@ export function getExteriorFacadeAlbedoMap(): THREE.CanvasTexture {
       const ph = cellH - 18;
 
       // Глубина оконного откоса
-      ctx.fillStyle = '#2B3746';
+      ctx.fillStyle = '#7C8795';
       ctx.fillRect(px - 2, py - 2, pw + 4, ph + 4);
 
       const shade = rand();
       const grad = ctx.createLinearGradient(0, py, 0, py + ph);
       if (shade < 0.35) {
-        grad.addColorStop(0, '#627991');
-        grad.addColorStop(0.55, '#4A5E75');
-        grad.addColorStop(1, '#394B5F');
+        grad.addColorStop(0, '#A9C0D6');
+        grad.addColorStop(0.55, '#8CA6BE');
+        grad.addColorStop(1, '#738DA6');
       } else if (shade < 0.72) {
-        grad.addColorStop(0, '#7289A1');
-        grad.addColorStop(0.5, '#597088');
-        grad.addColorStop(1, '#44586E');
+        grad.addColorStop(0, '#B9CDDF');
+        grad.addColorStop(0.5, '#9DB5CA');
+        grad.addColorStop(1, '#8099B1');
       } else if (shade < 0.90) {
-        grad.addColorStop(0, '#7C8E9E');
-        grad.addColorStop(1, '#526476');
+        grad.addColorStop(0, '#B3BFC9');
+        grad.addColorStop(1, '#8E9DAB');
       } else {
-        grad.addColorStop(0, '#8A949E');
-        grad.addColorStop(1, '#5C6773');
+        grad.addColorStop(0, '#C4CBD2');
+        grad.addColorStop(1, '#98A3AE');
       }
       ctx.fillStyle = grad;
       ctx.fillRect(px, py, pw, ph);
@@ -78,17 +78,17 @@ export function getExteriorFacadeAlbedoMap(): THREE.CanvasTexture {
       const blind = rand();
       if (blind > 0.68) {
         const bh = ph * (0.28 + rand() * 0.36);
-        ctx.fillStyle = blind > 0.85 ? 'rgba(218, 214, 206, 0.34)' : 'rgba(188, 198, 208, 0.28)';
+        ctx.fillStyle = blind > 0.85 ? 'rgba(234, 228, 216, 0.46)' : 'rgba(208, 216, 226, 0.36)';
         ctx.fillRect(px + 2, py + 2, pw - 4, bh);
       }
 
       // Верхний блик неба и острый центральный импост
-      ctx.fillStyle = 'rgba(228, 238, 248, 0.22)';
+      ctx.fillStyle = 'rgba(242, 248, 254, 0.32)';
       ctx.fillRect(px, py, pw, Math.max(4, ph * 0.2));
-      ctx.fillStyle = '#2A3544';
+      ctx.fillStyle = '#6E7A88';
       ctx.fillRect(px + pw * 0.5 - 1.5, py, 3, ph);
       // Тонкий горизонтальный ригель
-      ctx.fillStyle = 'rgba(42, 53, 68, 0.65)';
+      ctx.fillStyle = 'rgba(96, 108, 122, 0.6)';
       ctx.fillRect(px, py + ph * 0.62, pw, 2);
     }
   }
@@ -96,9 +96,9 @@ export function getExteriorFacadeAlbedoMap(): THREE.CanvasTexture {
   // Чёткие вертикальные каменные/металлические пилоны
   for (let c = 0; c <= COLS; c++) {
     const lx = c * cellW;
-    ctx.fillStyle = '#C6CBD2';
+    ctx.fillStyle = '#EDE7DC';
     ctx.fillRect(lx - 4, 0, 8, h);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
     ctx.fillRect(lx - 4, 0, 2, h);
   }
 

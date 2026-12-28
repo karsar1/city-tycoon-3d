@@ -837,6 +837,30 @@ export function useGameController() {
     [clearTimers, persistProfile, requestCamera, resetTimerClock, showToast, syncDisplayPositions]
   );
 
+  const applyRemoteState = useCallback(
+    (
+      remoteState: GameState,
+      remoteDice: [number, number],
+      remoteRollTriggerId: number,
+      _remoteThemeId: string,
+      remoteToast?: string | null
+    ) => {
+      setGameState(remoteState);
+      syncDisplayPositions(remoteState);
+      setDiceValues(remoteDice);
+      if (remoteRollTriggerId !== rollTriggerId) {
+        setRollTriggerId(remoteRollTriggerId);
+      }
+      setHighlightSpace(remoteState.players[remoteState.currentPlayerIndex]?.position ?? 0);
+      if (screen !== 'playing') {
+        setScreen('playing');
+        requestCamera(remoteState.phase === 'GAME_OVER' ? 'VICTORY_ORBIT' : 'OVERVIEW');
+      }
+      if (remoteToast) showToast(remoteToast);
+    },
+    [requestCamera, rollTriggerId, screen, showToast, syncDisplayPositions]
+  );
+
   const returnToMenu = useCallback(() => {
     clearTimers();
     if (gameStateRef.current && gameStateRef.current.phase !== 'GAME_OVER') {
@@ -875,7 +899,9 @@ export function useGameController() {
     dispatchAction,
     startNewGame,
     loadSavedGame,
+    applyRemoteState,
     returnToMenu,
+    showToast,
     boardVersion,
     activeTheme,
     profile,

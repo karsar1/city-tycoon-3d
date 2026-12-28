@@ -100,6 +100,15 @@ function ScenicCanal() {
         <meshStandardMaterial color="#C8C4BA" roughness={0.86} metalness={0.02} />
       </mesh>
 
+      {/* Полосы мокрого камня у воды */}
+      <mesh position={[0, CITY_TOP_Y + 0.052, 2.775]}>
+        <boxGeometry args={[18.95, 0.03, 0.05]} />
+        <meshStandardMaterial color="#5E6A70" roughness={0.35} metalness={0.1} />
+      </mesh>
+      <mesh position={[0, CITY_TOP_Y + 0.052, 4.925]}>
+        <boxGeometry args={[18.95, 0.03, 0.05]} />
+        <meshStandardMaterial color="#5E6A70" roughness={0.35} metalness={0.1} />
+      </mesh>
       {/* Низкие гранитные парапеты на боковых дорожных мостах (x = ±8.17) */}
       <mesh position={[-8.17, CITY_TOP_Y + 0.105, 3.85]} castShadow>
         <boxGeometry args={[0.1, 0.07, 2.45]} />

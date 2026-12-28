@@ -1,0 +1,14 @@
+{
+  "URL": "http://127.0.0.1:5173/",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "fps": 51,
+  "glInfo": {
+    "w": 1600,
+    "h": 900,
+    "cw": 1600,
+    "ch": 900
+  },
+  "errors": [
+    "[warning] THREE.WebGLProgram: Program Info Log: (81,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(81,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value"
+  ]
+}

@@ -312,8 +312,11 @@ export function createWaterMaterial(base = '#1D6B9F', deep = '#0A284E'): THREE.S
         float w = wave(p, uTime);
         float w2 = wave(p * 1.65 + vec2(3.8, -2.9), uTime * 1.2);
 
-        float dist = length(vUv - vec2(0.45, 0.56)) * 2.0;
-        vec3 col = mix(uBase, uDeep, smoothstep(0.08, 0.92, dist));
+        float edge = abs(vUv.y - 0.5) * 2.0;
+        float shoreD = (1.0 - edge) * 1.17;
+        vec3 col = mix(uDeep, uBase, smoothstep(0.0, 0.95, edge));
+        col = mix(col, uDeep * 0.8, smoothstep(0.55, 0.0, edge) * 0.35);
+        col += vec3(0.10, 0.22, 0.24) * smoothstep(0.35, 0.0, shoreD) * 0.5;
 
         float sunsetBand = smoothstep(0.75, 0.0, vUv.x) * (0.45 + 0.55 * max(0.0, w));
         col += vec3(0.88, 0.72, 0.54) * sunsetBand * 0.16;
@@ -323,6 +326,15 @@ export function createWaterMaterial(base = '#1D6B9F', deep = '#0A284E'): THREE.S
 
         float sparkle = smoothstep(0.84, 0.98, w * 0.55 + w2 * 0.45);
         col += vec3(0.92, 0.95, 0.98) * sparkle * 0.24;
+
+        float foamN = sin(p.x * 7.0 + uTime * 0.9) * 0.5 + sin(p.x * 13.0 - uTime * 1.3) * 0.5;
+        float foamW = 0.05 + 0.025 * foamN;
+        float foam = smoothstep(foamW + 0.03, foamW * 0.4, shoreD);
+        foam *= 0.7 + 0.3 * sin(p.x * 21.0 + uTime * 1.7);
+        col = mix(col, vec3(0.92, 0.96, 0.97), clamp(foam, 0.0, 1.0) * 0.75);
+
+        float fres = pow(smoothstep(0.0, 1.0, edge), 2.0) * 0.5 + 0.12;
+        col += vec3(0.55, 0.70, 0.85) * fres * (0.10 + 0.10 * w);
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>

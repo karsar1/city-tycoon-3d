@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
+    "server": "node server/relay.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
@@ -25,10 +26,12 @@
     "@react-three/fiber": "^8.17.10",
     "@react-three/postprocessing": "^2.16.3",
     "lucide-react": "^0.468.0",
+    "peerjs": "^1.5.5",
     "postprocessing": "^6.36.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.169.0"
+    "three": "^0.169.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@capacitor/android": "^6.2.0",

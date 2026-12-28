@@ -24,14 +24,14 @@ function OfflineEnvironment() {
   const { scene } = useThree();
   useEffect(() => {
     if ('environmentIntensity' in scene) {
-      (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = 0.42;
+      (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = 0.58;
     }
   }, [scene]);
 
   return (
     <Environment resolution={256} frames={1}>
       <Lightformer form="rect" intensity={1.25} color="#9FBEDB" position={[0, 14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[32, 32, 1]} />
-      <Lightformer form="circle" intensity={2.0} color="#FFE7C4" position={[-18, 9, -8]} scale={9} target={[0, 0, 0]} />
+      <Lightformer form="circle" intensity={2.4} color="#FFE2B8" position={[-16, 12, 14]} scale={10} target={[0, 0, 0]} />
       <Lightformer form="ring" intensity={0.72} color="#D8E0E8" position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]} scale={26} />
       <Lightformer form="rect" intensity={0.78} color="#A6C0DA" position={[16, 7, 10]} rotation={[0, -Math.PI / 2, 0]} scale={[24, 12, 1]} />
       <Lightformer form="rect" intensity={0.26} color="#4A5563" position={[0, -8, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[34, 34, 1]} />
@@ -48,7 +48,7 @@ function DaylightBackdrop() {
         topColor: { value: new THREE.Color('#8FAAC7') },
         midColor: { value: new THREE.Color('#CAD7E6') },
         horizonColor: { value: new THREE.Color('#EFE6D8') },
-        sunDir: { value: new THREE.Vector3(-22, 18, -12).normalize() },
+        sunDir: { value: new THREE.Vector3(-19, 30, 20).normalize() },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -189,23 +189,23 @@ export function GameCanvas({
           gl={{
             antialias: !usePostFX && quality !== 'low',
             toneMapping: usePostFX ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 0.94,
+            toneMappingExposure: 1.06,
             outputColorSpace: THREE.SRGBColorSpace,
             powerPreference: 'high-performance',
           }}
         >
           <color attach="background" args={['#C9D7E6']} />
-          <fog attach="fog" args={['#D2DCE7', 58, 148]} />
+          <fog attach="fog" args={['#E6DCCB', 66, 170]} />
           <DaylightBackdrop />
           <OfflineEnvironment />
 
           {/* Чёткий естественный дневной свет без мыла, пересветов и пластикового блеска */}
-          <hemisphereLight args={['#DCE9F7', '#6E746C', 0.54]} />
-          <ambientLight intensity={0.1} />
+          <hemisphereLight args={['#E4EEFA', '#8E887A', 0.78]} />
+          <ambientLight intensity={0.12} />
           <directionalLight
-            position={[-20, 27, -14]}
-            intensity={1.58}
-            color="#FFF5E6"
+            position={[-19, 30, 20]}
+            intensity={2.0}
+            color="#FFEFD6"
             castShadow={shadowsEnabled}
             shadow-mapSize={[shadowSize, shadowSize]}
             shadow-radius={2.2}
@@ -218,8 +218,8 @@ export function GameCanvas({
             shadow-bias={-0.00018}
             shadow-normalBias={0.014}
           />
-          <directionalLight position={[20, 22, 16]} intensity={0.46} color="#B4C9E0" />
-          <directionalLight position={[0, 12, 24]} intensity={0.22} color="#EDE2D4" />
+          <directionalLight position={[20, 16, -18]} intensity={0.42} color="#A9C4E4" />
+          <directionalLight position={[22, 10, 6]} intensity={0.22} color="#EDE2D4" />
           {(quality === 'high' || quality === 'ultra') && (
             <pointLight position={[0, 2.5, 0.8]} intensity={0.38} distance={13} decay={1.7} color="#FFE3A8" />
           )}
