@@ -102,6 +102,8 @@ export interface PlayerState {
   inDetention: boolean;
   detentionTurns: number;
   detentionPasses: number;
+  /** Number of consecutive doubles rolled by this player during the active turn (3 -> immediate Jail). */
+  consecutiveDoubles?: number;
   bankrupt: boolean;
   stats: PlayerStats;
 }
@@ -199,7 +201,7 @@ export type GameEvent =
   | { type: 'CASH_CHANGE'; playerId: string; amount: number; reason: string; spaceIndex?: number }
   | { type: 'CARD_DRAWN'; playerId: string; card: CardDefinition }
   | { type: 'BUILDING_CHANGED'; playerId: string; spaceIndex: number; level: number }
-  | { type: 'ENTERED_DETENTION'; playerId: string }
+  | { type: 'ENTERED_DETENTION'; playerId: string; from?: number; reason?: string }
   | { type: 'EXITED_DETENTION'; playerId: string; method: string }
   | { type: 'AUCTION_WON'; playerId: string; spaceIndex: number; amount: number }
   | { type: 'TRADE_COMPLETED'; fromId: string; toId: string }

@@ -82,6 +82,13 @@ export function DesktopHUD({
               {gameState.lastDice[0]} + {gameState.lastDice[1]} = {gameState.lastDice[0] + gameState.lastDice[1]}
             </span>
           )}
+          {gameState.doublesCount > 0 && !current.inDetention && (
+            <span className={`badge ${gameState.doublesCount >= 2 ? 'badge-warn' : 'badge-gold'}`}>
+              {lang === 'ru'
+                ? `Дубль ${gameState.doublesCount}/3`
+                : `Doubles ${gameState.doublesCount}/3`}
+            </span>
+          )}
           <TurnTimerPill secondsLeft={turnSecondsLeft} enabled={turnTimerEnabled} paused={timerPaused} />
         </div>
 

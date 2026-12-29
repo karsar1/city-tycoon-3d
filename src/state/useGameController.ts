@@ -14,10 +14,8 @@ import { applyGameAction, createInitialGame } from '../core/engine';
 import { getPlayerById, getPlayerNetWorth, resolveSafeTurnTimeoutAction } from '../core/rules';
 import { GameAction, GameEvent, GameMode, GameState, PlayerConfig } from '../core/types';
 import { registerLifecycleHooks } from '../platform/platformBridge';
-import { getTileTransform } from '../scene/boardLayout';
-import { CameraMode, CameraRequest } from '../scene/DynamicCameraRig';
-import { FloatingCallout } from '../scene/FloatingFeedback3D';
-import { TokenMotion } from '../scene/tokenMotion';
+import { getTileTransform } from '../sceneV2/worldLayout';
+import { CameraMode, CameraRequest, FloatingCallout, TokenMotion } from '../sceneV2/types';
 import {
   LocalPlayerProfile,
   RecentMatchRecord,
@@ -448,11 +446,30 @@ export function useGameController() {
           case 'CARD_DRAWN':
             soundEngine.playCardReveal();
             break;
-          case 'ENTERED_DETENTION':
+          case 'ENTERED_DETENTION': {
             soundEngine.playDetention();
-            spawnCallout(10, 'DETENTION', '#D64545');
+            const isThreeDoubles = ev.reason === '3 doubles in a row';
+            const jailed = getPlayerById(state, ev.playerId);
+            const lang = getLanguage();
+            const calloutText = isThreeDoubles
+              ? lang === 'ru'
+                ? '3 ДУБЛЯ → ТЮРЬМА!'
+                : '3× DOUBLES → JAIL!'
+              : lang === 'ru'
+                ? 'В ТЮРЬМУ!'
+                : 'JAIL!';
+            spawnCallout(10, calloutText, '#D64545');
+            setHighlightSpace(10);
+            if (isThreeDoubles && jailed) {
+              showToast(
+                lang === 'ru'
+                  ? `3 дубля подряд! ${jailed.name} отправляется в тюрьму!`
+                  : `3 consecutive doubles! ${jailed.name} goes straight to Jail!`
+              );
+            }
             if (settingsRef.current.autoFollowCamera) requestCamera('PROPERTY_FOCUS', 10);
             break;
+          }
           case 'AUCTION_WON':
             soundEngine.playBuyProperty();
             spawnCallout(ev.spaceIndex, `WON -$${ev.amount}`, '#1F9D6B');
@@ -514,7 +531,8 @@ export function useGameController() {
         if (settingsRef.current.autoFollowCamera) requestCamera('DICE_FOCUS');
 
         const isFastAI = settings.aiSpeed === 2 && prev.players[prev.currentPlayerIndex].isAI;
-        const rollDuration = isFastAI ? 440 : 820;
+        // Synced with 0.90s rigid-body dice simulation + brief readable settle beat before hopping
+        const rollDuration = isFastAI ? 560 : 1020;
 
         const t1 = window.setTimeout(() => {
           setIsRollingDice(false);
@@ -524,13 +542,13 @@ export function useGameController() {
             const steps = Math.max(1, totalSteps);
             const stepMs =
               steps > 14
-                ? (isFastAI ? 38 : 58)
-                : (isFastAI ? 90 : 155);
-            const startTime = performance.now() + 60;
+                ? (isFastAI ? 42 : 68)
+                : (isFastAI ? 105 : 210);
+            const startTime = performance.now() + 50;
 
             setHoppingPlayerId(moveEvent.playerId);
             if (settingsRef.current.autoFollowCamera) requestCamera('FOLLOW_TOKEN', moveEvent.from);
-            // Continuous eased path animation (Tokens3D renders every frame with zero re-renders)
+            // Continuous eased path animation (TokensV2 + MovementTrailHighlightV2 run at 60fps)
             setTokenMotion({
               nonce: motionNonceRef.current++,
               playerId: moveEvent.playerId,
@@ -545,12 +563,14 @@ export function useGameController() {
             const leadInMs = Math.max(0, startTime - performance.now());
             for (let s = 1; s <= steps; s++) {
               const posAtStep = totalSteps === 0 ? moveEvent.to : (moveEvent.from + s) % 40;
-              // Logical tile position per hop → drives tile highlight, camera target & occupancy pips
+              const isCorner = posAtStep % 10 === 0;
+              const isFinal = s === steps;
+              // Logical tile position per hop → drives tile highlight, camera target & nuanced step SFX
               const tid = window.setTimeout(() => {
                 setDisplayPositions((d) => ({ ...d, [moveEvent.playerId]: posAtStep }));
                 setHighlightSpace(posAtStep);
-                if (steps <= 14 || s % 2 === 1 || s === steps) {
-                  soundEngine.playHop();
+                if (steps <= 14 || s % 2 === 1 || isCorner || isFinal) {
+                  soundEngine.playHop(s, isCorner, isFinal);
                 }
               }, leadInMs + s * stepMs);
               animTimerRefs.current.push(tid);
@@ -582,9 +602,14 @@ export function useGameController() {
             }, leadInMs + steps * stepMs + 70);
             animTimerRefs.current.push(tFinish);
           } else {
-            // Stayed in Detention
+            // Stayed in Detention OR sent straight to Jail on 3 consecutive doubles
+            const detentionEv = result.events.find((e) => e.type === 'ENTERED_DETENTION');
             setGameState(next);
             syncDisplayPositions(next);
+            if (detentionEv) {
+              setHighlightSpace(10);
+              setSelectedSpace(null);
+            }
             playEventsSideEffects(next, result.events);
             setIsAnimating(false);
           }
@@ -602,8 +627,8 @@ export function useGameController() {
         const steps = isBackwardShort ? (40 - forwardDist) : Math.max(1, forwardDist);
         const dir: 1 | -1 = isBackwardShort ? -1 : 1;
         const isFastAI = settings.aiSpeed === 2 && prev.players[prev.currentPlayerIndex].isAI;
-        const stepMs = steps > 12 ? (isFastAI ? 36 : 54) : (isFastAI ? 85 : 135);
-        const startTime = performance.now() + 60;
+        const stepMs = steps > 12 ? (isFastAI ? 42 : 66) : (isFastAI ? 100 : 185);
+        const startTime = performance.now() + 50;
         const leadInMs = Math.max(0, startTime - performance.now());
 
         if (settingsRef.current.autoFollowCamera) requestCamera('FOLLOW_TOKEN', moveEvent.from);
@@ -620,11 +645,13 @@ export function useGameController() {
 
         for (let s = 1; s <= steps; s++) {
           const posAtStep = ((moveEvent.from + dir * s) % 40 + 40) % 40;
+          const isCorner = posAtStep % 10 === 0;
+          const isFinal = s === steps;
           const tid = window.setTimeout(() => {
             setDisplayPositions((d) => ({ ...d, [moveEvent.playerId]: posAtStep }));
             setHighlightSpace(posAtStep);
-            if (steps <= 14 || s % 2 === 1 || s === steps) {
-              soundEngine.playHop();
+            if (steps <= 14 || s % 2 === 1 || isCorner || isFinal) {
+              soundEngine.playHop(s, isCorner, isFinal);
             }
           }, leadInMs + s * stepMs);
           animTimerRefs.current.push(tid);

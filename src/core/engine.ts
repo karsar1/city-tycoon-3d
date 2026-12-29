@@ -117,6 +117,7 @@ export function createInitialGame(
     inDetention: false,
     detentionTurns: 0,
     detentionPasses: 0,
+    consecutiveDoubles: 0,
     bankrupt: false,
     stats: {
       rentCollected: 0,
@@ -212,13 +213,16 @@ export function createInitialGame(
 }
 
 function sendPlayerToDetention(state: GameState, player: PlayerState, events: GameEvent[], reason: string): void {
+  const from = player.position;
   player.position = DETENTION_INDEX;
   player.inDetention = true;
   player.detentionTurns = 0;
+  player.consecutiveDoubles = 0;
   player.stats.timesInDetention += 1;
   state.canRollAgain = false;
   state.doublesCount = 0;
-  events.push({ type: 'ENTERED_DETENTION', playerId: player.id });
+  state.pendingPurchaseSpace = null;
+  events.push({ type: 'ENTERED_DETENTION', playerId: player.id, from, reason });
   addLog(state, `${player.name} was sent to Detention Plaza (${reason}).`, 'negative', player.id);
 }
 
@@ -304,6 +308,9 @@ function advanceTurnToNextActivePlayer(state: GameState, events: GameEvent[]): v
   state.turnNumber += 1;
   state.doublesCount = 0;
   state.canRollAgain = false;
+  for (const p of state.players) {
+    p.consecutiveDoubles = 0;
+  }
   state.hasRolledThisTurn = false;
   state.pendingPurchaseSpace = null;
   state.activeCard = null;
@@ -626,6 +633,9 @@ export function applyGameAction(
         if (isDouble) {
           current.inDetention = false;
           current.detentionTurns = 0;
+          current.consecutiveDoubles = 0;
+          state.doublesCount = 0;
+          state.canRollAgain = false;
           events.push({ type: 'EXITED_DETENTION', playerId: current.id, method: 'doubles' });
           addLog(state, `${current.name} rolled doubles and escaped Detention Plaza!`, 'positive', current.id);
           movePlayerTo(state, current, current.position + total, true, events);
@@ -634,6 +644,8 @@ export function applyGameAction(
         }
 
         current.detentionTurns += 1;
+        current.consecutiveDoubles = 0;
+        state.doublesCount = 0;
         if (current.detentionTurns >= MAX_DETENTION_TURNS) {
           current.inDetention = false;
           current.detentionTurns = 0;
@@ -660,10 +672,12 @@ export function applyGameAction(
         return { state, events };
       }
 
-      // Standard doubles check
+      // Standard three-consecutive-doubles check (tracked per player & on turn state)
       if (isDouble) {
-        state.doublesCount += 1;
-        if (state.doublesCount >= 3) {
+        const nextDoubles = Math.max(state.doublesCount, current.consecutiveDoubles ?? 0) + 1;
+        state.doublesCount = nextDoubles;
+        current.consecutiveDoubles = nextDoubles;
+        if (nextDoubles >= 3) {
           sendPlayerToDetention(state, current, events, '3 doubles in a row');
           state.phase = 'POST_ROLL';
           return { state, events };
@@ -671,6 +685,7 @@ export function applyGameAction(
         state.canRollAgain = true;
       } else {
         state.doublesCount = 0;
+        current.consecutiveDoubles = 0;
         state.canRollAgain = false;
       }
 

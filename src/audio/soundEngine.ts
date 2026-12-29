@@ -76,15 +76,56 @@ class SoundEngine {
   }
 
   playDiceRoll(): void {
-    for (let i = 0; i < 6; i++) {
-      const f = 220 + ((i * 73) % 180);
-      this.tone(f, 0.055, 'square', 0.055, i * 0.065, f * 0.65);
-    }
-    this.tone(180, 0.10, 'triangle', 0.12, 0.45, 110);
+    // Subtle shaker cup toss whoosh before physical bounce clacks fire in DiceV2
+    this.tone(190, 0.08, 'sine', 0.06, 0, 320);
+    this.tone(280, 0.06, 'triangle', 0.045, 0.04, 210);
   }
 
-  playHop(): void {
-    this.tone(320, 0.075, 'triangle', 0.09, 0, 460);
+  /** Crisp ivory-on-stone physical dice bounce synced directly to physics impacts. */
+  playDiceBounce(intensity = 0.7): void {
+    const v = Math.max(0.18, Math.min(1, intensity));
+    const base = 360 + v * 140;
+    this.tone(base, 0.042, 'triangle', 0.11 * v, 0, base * 0.52);
+    this.tone(base * 2.15, 0.022, 'sine', 0.055 * v, 0.004, base * 1.4);
+  }
+
+  /** Tactile ivory-on-ivory die collision click. */
+  playDiceClack(intensity = 0.75): void {
+    const v = Math.max(0.25, Math.min(1, intensity));
+    this.tone(920, 0.028, 'triangle', 0.095 * v, 0, 560);
+    this.tone(1520, 0.018, 'sine', 0.05 * v, 0.003, 980);
+  }
+
+  /** Warm damped wooden bumper rail tap when a die bounces off the DiceArenaV2 rim. */
+  playDiceWallBounce(intensity = 0.6): void {
+    const v = Math.max(0.2, Math.min(1, intensity));
+    this.tone(245, 0.048, 'triangle', 0.095 * v, 0, 155);
+  }
+
+  /** Subtle warm chime when dice settle on their final result (extra sparkle on doubles). */
+  playDiceSettle(isDouble = false): void {
+    if (isDouble) {
+      this.tone(587.33, 0.11, 'sine', 0.09, 0);
+      this.tone(880.0, 0.16, 'triangle', 0.1, 0.065);
+    } else {
+      this.tone(440, 0.08, 'sine', 0.055, 0, 520);
+    }
+  }
+
+  /**
+   * Nuanced tactile board-piece step sound:
+   * gentle ascending pitch as the token hops, warm chime at corners, solid settle on arrival.
+   */
+  playHop(stepIndex = 0, isCorner = false, isFinal = false): void {
+    const lift = Math.min(12, stepIndex) * 14;
+    if (isFinal) {
+      this.tone(420 + lift * 0.5, 0.09, 'triangle', 0.115, 0, 340);
+      this.tone(660, 0.11, 'sine', 0.065, 0.03);
+    } else if (isCorner) {
+      this.tone(480 + lift * 0.4, 0.085, 'triangle', 0.1, 0, 580 + lift * 0.4);
+    } else {
+      this.tone(310 + lift, 0.065, 'triangle', 0.085, 0, 420 + lift);
+    }
   }
 
   playBuyProperty(): void {

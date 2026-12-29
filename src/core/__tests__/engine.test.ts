@@ -100,19 +100,73 @@ describe('City Tycoon 3D — Core Rules Engine', () => {
     expect(res.events.some((e) => e.type === 'PASSED_START')).toBe(true);
   });
 
-  it('sends player to Detention Plaza on 3 consecutive doubles', () => {
+  it('tracks consecutive doubles per player and immediately sends them to Jail on the 3rd consecutive double without extra roll', () => {
     let state = createInitialGame('hotseat', twoHumans);
-    const doubles = makeRngSequence([0.2, 0.2]); // always 2+2
-    state = applyGameAction(state, { type: 'ROLL_DICE' }, doubles).state;
-    // Landed on Tax (4), skip buying/etc.
-    state.phase = 'POST_ROLL';
-    state.canRollAgain = true;
-    state = applyGameAction(state, { type: 'ROLL_DICE' }, doubles).state;
-    state.phase = 'POST_ROLL';
-    state.canRollAgain = true;
-    const res = applyGameAction(state, { type: 'ROLL_DICE' }, doubles);
-    expect(res.state.players[0].inDetention).toBe(true);
-    expect(res.state.players[0].position).toBe(DETENTION_INDEX);
+    state.players[0].position = 36; // close to Start to verify 3rd double does NOT move or grant Start salary
+    const doubles = makeRngSequence([0.0, 0.0]); // always 1+1 = 2 (doubles)
+
+    // 1st double: moves 36 -> 38 (Luxury Tax), doublesCount = 1, consecutiveDoubles = 1, canRollAgain = true
+    let res = applyGameAction(state, { type: 'ROLL_DICE' }, doubles);
+    state = res.state;
+    expect(state.players[0].position).toBe(38);
+    expect(state.doublesCount).toBe(1);
+    expect(state.players[0].consecutiveDoubles).toBe(1);
+    expect(state.canRollAgain).toBe(true);
+    // Settle tax debt manually to return to POST_ROLL
+    state = applyGameAction(state, { type: 'SETTLE_DEBT' }).state;
+    expect(state.phase).toBe('POST_ROLL');
+
+    // 2nd double: moves 38 -> 0 (Start Avenue), doublesCount = 2, consecutiveDoubles = 2, canRollAgain = true
+    res = applyGameAction(state, { type: 'ROLL_DICE' }, doubles);
+    state = res.state;
+    expect(state.players[0].position).toBe(0);
+    expect(state.doublesCount).toBe(2);
+    expect(state.players[0].consecutiveDoubles).toBe(2);
+    expect(state.canRollAgain).toBe(true);
+    const cashBeforeThirdDouble = state.players[0].cash;
+
+    // 3rd consecutive double: immediately sent to Detention Plaza (10), NO extra roll, counters reset to 0, NO normal move
+    res = applyGameAction(state, { type: 'ROLL_DICE' }, doubles);
+    state = res.state;
+    expect(state.players[0].inDetention).toBe(true);
+    expect(state.players[0].position).toBe(DETENTION_INDEX);
+    expect(state.players[0].cash).toBe(cashBeforeThirdDouble);
+    expect(state.canRollAgain).toBe(false);
+    expect(state.doublesCount).toBe(0);
+    expect(state.players[0].consecutiveDoubles).toBe(0);
+    expect(state.phase).toBe('POST_ROLL');
+    expect(res.events.some((e) => e.type === 'TOKEN_MOVED')).toBe(false);
+    expect(res.events.some((e) => e.type === 'ENTERED_DETENTION' && e.reason === '3 doubles in a row')).toBe(true);
+
+    // Must reject another roll after the 3rd consecutive double
+    const blockedRoll = applyGameAction(state, { type: 'ROLL_DICE' }, doubles);
+    expect(blockedRoll.error).toBeTruthy();
+
+    // Ending turn advances cleanly to Bob with zero leftover doubles
+    state = applyGameAction(state, { type: 'END_TURN' }).state;
+    expect(state.currentPlayerIndex).toBe(1);
+    expect(state.doublesCount).toBe(0);
+    expect(state.players[0].consecutiveDoubles).toBe(0);
+    expect(state.players[1].consecutiveDoubles).toBe(0);
+  });
+
+  it('resets consecutive doubles counter when rolling a non-double after two doubles', () => {
+    let state = createInitialGame('hotseat', twoHumans);
+    state = applyGameAction(state, { type: 'ROLL_DICE' }, makeRngSequence([0.2, 0.2])).state; // 2+2=4 (Tax)
+    state = applyGameAction(state, { type: 'SETTLE_DEBT' }).state;
+    expect(state.doublesCount).toBe(1);
+    expect(state.players[0].consecutiveDoubles).toBe(1);
+
+    state = applyGameAction(state, { type: 'ROLL_DICE' }, makeRngSequence([0.4, 0.4])).state; // 3+3=6 -> 10 (Just Visiting)
+    expect(state.doublesCount).toBe(2);
+    expect(state.players[0].consecutiveDoubles).toBe(2);
+
+    // 3rd roll is NOT a double (1+2=3 -> 13) -> counters reset to 0 and player is NOT jailed
+    const res = applyGameAction(state, { type: 'ROLL_DICE' }, makeRngSequence([0.0, 0.2]));
+    expect(res.state.players[0].inDetention).toBe(false);
+    expect(res.state.doublesCount).toBe(0);
+    expect(res.state.players[0].consecutiveDoubles).toBe(0);
+    expect(res.state.canRollAgain).toBe(false);
   });
 
   it('handles auction bidding, mortgage/unmortgage, and trade execution', () => {

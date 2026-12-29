@@ -83,6 +83,15 @@ export function MobileHUD({
           ))}
         </div>
 
+        {gameState.doublesCount > 0 && !current.inDetention && (
+          <span
+            className={`badge ${gameState.doublesCount >= 2 ? 'badge-warn' : 'badge-gold'}`}
+            style={{ flexShrink: 0 }}
+          >
+            {lang === 'ru' ? `×${gameState.doublesCount}/3` : `2× ${gameState.doublesCount}/3`}
+          </span>
+        )}
+
         <TurnTimerPill
           secondsLeft={turnSecondsLeft}
           enabled={turnTimerEnabled}

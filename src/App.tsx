@@ -3,7 +3,7 @@ import { getCurrentPlayer } from './core/rules';
 import { GameAction } from './core/types';
 import { canPeerDispatchAction } from './multiplayer/p2pSession';
 import { useMultiplayer } from './multiplayer/useMultiplayer';
-import { GameCanvas } from './scene/GameCanvas';
+import { GameCanvasV2 } from './sceneV2/GameCanvasV2';
 import { useGameController } from './state/useGameController';
 import { loadGameFromSlot } from './storage/saveSystem';
 import { AuctionModal } from './ui/AuctionModal';
@@ -159,7 +159,7 @@ export function App() {
   return (
     <div className="app-root">
       {/* Live 3D World always visible behind every screen */}
-      <GameCanvas
+      <GameCanvasV2
         gameState={gs}
         boardVersion={ctrl.boardVersion}
         displayPositions={ctrl.displayPositions}
